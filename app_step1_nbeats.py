@@ -1632,7 +1632,7 @@ elif st.session_state.page == "team":
     )
 
     team_card(
-        image_path="images/image 28.jpg",
+        image_path="images/image 28.png",
         name="Jangili Shraddha",
         designation="PhD Scholar",
         education= " Mtech CS",
