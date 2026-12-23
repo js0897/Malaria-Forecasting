@@ -14,7 +14,8 @@ from pytorch_forecasting.data import GroupNormalizer
 import plotly.express as px
 import base64
 import sqlite3
-from google import genai, types
+from google import genai
+from google.genai import types
 from io import BytesIO
 from datetime import datetime
 from malaria_agent import ask_malaria_ai
