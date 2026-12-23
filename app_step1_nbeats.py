@@ -2,6 +2,10 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import json
+import sqlite3
+import plotly.express as px
+import plotly.graph_objects as go
+from openai import OpenAI
 import matplotlib.pyplot as plt
 from io import BytesIO
 import plotly.graph_objects as go
@@ -10,9 +14,10 @@ from pytorch_forecasting.data import GroupNormalizer
 import plotly.express as px
 import base64
 import sqlite3
+from google import genai, types
 from io import BytesIO
 from datetime import datetime
-
+from malaria_agent import ask_malaria_ai
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table
 from reportlab.lib.styles import getSampleStyleSheet
 
@@ -32,6 +37,147 @@ st.set_page_config(
 
 MODEL_PATH = None
 HORIZON = None
+
+# ============================================================
+# Gemini AI CLIENT
+# ============================================================
+try:
+    GEMINI_API_KEY = st.secrets["GEMINI_API_KEY"]
+    gemini_client = genai.Client(api_key=GEMINI_API_KEY)
+except Exception as e:
+    gemini_client = None
+    st.error(f"Gemini initialization error: {e}")
+# ============================================================
+# GLOBAL AI ASSISTANT - STEP 2
+# ============================================================
+
+if "show_ai_assistant" not in st.session_state:
+    st.session_state.show_ai_assistant = False
+
+# ============================================================
+# FLOATING "ASK AI" BUTTON
+# ============================================================
+
+st.markdown("""
+<style>
+
+div[data-testid="stPopover"] {
+    position: fixed !important;
+    right: 30px !important;
+    bottom: 30px !important;
+    left: auto !important;
+    top: auto !important;
+    width: auto !important;
+    height: auto !important;
+    z-index: 999999 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+/* ==========================================================
+   ASK AI BUTTON
+   ========================================================== */
+
+div[data-testid="stPopover"] button {
+    width: 120px !important;
+    height: 52px !important;
+    min-width: 120px !important;
+    min-height: 52px !important;
+    border-radius: 28px !important;
+    border: none !important;
+    background: #0088cc !important;
+    color: white !important;
+    font-size: 17px !important;
+    font-weight: 600 !important;
+    padding: 0 18px !important;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25) !important;
+    white-space: nowrap !important;
+    transition: all 0.2s ease !important;
+}
+/* ==========================================================
+   HOVER
+   ========================================================== */
+
+div[data-testid="stPopover"] button:hover {
+    background: #006fa6 !important;
+    color: white !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.30) !important;
+}
+</style>
+""", unsafe_allow_html=True)
+
+if "ai_chat_messages" not in st.session_state:
+    st.session_state["ai_chat_messages"] = [
+        {
+            "role": "assistant",
+            "content": (
+                "Hello! 👋 I am the AI assistant for the "
+                "Malaria Risk Forecasting and Early Warning System. "
+                "How can I help you?"
+            )
+        }
+    ]
+# ============================================================
+# ASK AI POPUP
+# ============================================================
+
+with st.popover(" Ask AI"):
+    st.markdown("### Malaria AI Assistant")
+    st.caption(
+        "Ask me anything about this application, forecasting, "
+        "GeoAI, malaria risk, or the available results."
+    )
+
+    # --------------------------------------------------------
+    # DISPLAY CHAT HISTORY
+    # --------------------------------------------------------
+
+    for message in st.session_state["ai_chat_messages"]:
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+
+    # --------------------------------------------------------
+    # USER INPUT
+    # --------------------------------------------------------
+
+    user_question = st.chat_input(
+        "Ask the AI assistant..."
+    )
+
+    # --------------------------------------------------------
+    # SEND TO OPENAI
+    # --------------------------------------------------------
+
+    if user_question:
+        # Add user message
+        st.session_state["ai_chat_messages"].append({"role": "user","content": user_question})
+        # Display user message immediately
+        with st.chat_message("user"):
+            st.markdown(user_question)
+        answer = ask_malaria_ai(user_question)
+        # if gemini_client is None:
+        #     answer = (
+        #         "The Gemini AI service is currently unavailable. "
+        #         "Please check the Gemini API configuration."
+        #     )
+        # else:
+        #     try:
+        #         response = gemini_client.models.generate_content(
+        #             model="gemini-3.5-flash-lite",
+        #             contents=user_question,
+        #             config=types.GenerateContentConfig(system_instruction=APP_KNOWLEDGE)
+        #         )
+        #         answer = response.text
+        #     except Exception as e:
+        #         answer = (
+        #             "I encountered an error while contacting "
+        #             f"the Gemini AI service: {str(e)}"
+        #         )
+        # Add AI response
+        st.session_state["ai_chat_messages"].append({"role": "assistant","content": answer})
+        # Display AI response
+        with st.chat_message("assistant"):
+            st.markdown(answer)
 
 # ======================================================
 # NEW: STATE → DATA PATH MAP
@@ -356,26 +502,26 @@ div[data-testid="stVerticalBlock"] > div:first-child{
     transform:scale(1.08);
 }
             
-/*====================================================
-                AI BADGE
-====================================================*/
-.badge{
-    display:inline-block;
-    background:linear-gradient(
-        135deg,
-        #2563EB,
-        #38BDF8
-    );
-    color:white;
-    padding:8px 18px;
-    border-radius:50px;
-    font-size:13px;
-    font-weight:600;
-    letter-spacing:1px;
-    margin-bottom:18px;
-    box-shadow:
-        0 8px 20px rgba(37,99,235,.25);
-}
+# /*====================================================
+#                 AI BADGE
+# ====================================================*/
+# .badge{
+#     display:inline-block;
+#     background:linear-gradient(
+#         135deg,
+#         #2563EB,
+#         #38BDF8
+#     );
+#     color:white;
+#     padding:8px 18px;
+#     border-radius:50px;
+#     font-size:13px;
+#     font-weight:600;
+#     letter-spacing:1px;
+#     margin-bottom:18px;
+#     box-shadow:
+#         0 8px 20px rgba(37,99,235,.25);
+# }
 
 /*====================================================
             HEADER DESCRIPTION
@@ -475,22 +621,24 @@ div[data-testid="column"]{
 }
 
 /*====================================================
-                NAVIGATION BUTTONS
+                ALL STREAMLIT BUTTONS
 ====================================================*/
-.nav-marker + div[data-testid="stHorizontalBlock"] button{
-    background:transparent !important;
-    border:none !important;
-    color:#E2E8F0 !important;
-    font-size:15px !important;
-    font-weight:600 !important;
-    letter-spacing:.3px;
-    padding:10px 20px !important;
-    border-radius:14px;
-    transition:all .30s ease;
-    white-space:nowrap;
-}
 
-/*====================================================
+div[data-testid="stButton"] > button{
+    background:#0288D1 !important;
+    color:white !important;
+    font-size:22px !important;
+    font-weight:1000 !important;
+    text-transform:uppercase !important;
+    border-radius:14px !important;
+    border:none !important;
+    padding:12px 20px !important;
+}
+div[data-testid="stButton"] > button:hover{
+    background:#0277BD !important;
+    color:white !important;
+}
+===============================================
                     HOVER
 ====================================================*/
 
@@ -504,18 +652,14 @@ div[data-testid="column"]{
                 ACTIVE PAGE
 ====================================================*/
 
-.nav-marker + div[data-testid="stHorizontalBlock"] button[kind="primary"]{
-
-    background:linear-gradient(
-        135deg,
-        #2563EB,
-        #1D4ED8
-    ) !important;
+.nav-marker + div[data-testid="stHorizontalBlock"]button[data-testid="stBaseButton-primary"]{
+    background:#006666 !important;
     color:#FFFFFF !important;
-    font-weight:700 !important;
+    font-weight:800 !important;
     border:none !important;
-    box-shadow:
-        0 8px 18px rgba(37,99,235,.35);
+    border-radius:12px !important;
+    box-shadow:0 8px 20px rgba(0,102,102,.35) !important;
+    text-transform:uppercase !important;
 }
 
 /*====================================================
@@ -852,6 +996,24 @@ body{
     line-height:1.8;
 
 }
+
+/*====================================================
+            DATAFRAME TABLE HEADERS
+====================================================*/
+
+/* Header cells */
+div[data-testid="stDataFrame"] thead th{
+    color:#000000 !important;
+    font-weight:800 !important;
+    font-size:15px !important;
+    background:#F8F9FA !important;
+}
+/* Header text */
+div[data-testid="stDataFrame"] thead th span{
+    color:#000000 !important;
+    font-weight:800 !important;
+}
+
 /*====================================================
                 SECTION TITLE
 ====================================================*/
@@ -893,13 +1055,7 @@ if st.session_state.page == "home":
     <img src="data:image/jpeg;base64,{logo_csir}">
     <img src="data:image/jpeg;base64,{logo_iict}">
     </div>
-
     <div class="header-center">
-
-    <div class="badge">
-    AI • EARLY WARNING SYSTEM
-    </div>
-
     <h1>
     Malaria Risk Forecasting and Early Warning System
     for North-East States of India
@@ -948,16 +1104,15 @@ st.markdown("""
 }
 
 /* Navbar Buttons */
-.nav-marker + div[data-testid="stHorizontalBlock"] button{
-    background:transparent !important;
+.nav-marker + div[data-testid="stHorizontalBlock"] div[data-testid="stButton"] > button{
+    background:#006666 !important;
+    color:#ffffff !important;
+    font-size:22px !important;
+    font-weight:1000 !important;
+    text-transform:uppercase !important;
     border:none !important;
-    color:#E2E8F0 !important;
-    font-size:15px !important;
-    font-weight:600 !important;
-    letter-spacing:.3px;
-    padding:10px 18px !important;
-    border-radius:12px;
-    transition:all .30s ease;
+    border-radius:12px !important;
+    padding:12px 18px !important;
 }
 
 /* Hover */
@@ -1002,7 +1157,7 @@ with nav_container:
     with col1:
 
         if st.button(
-            "Home",
+            "HOME",
             type="primary" if st.session_state.page == "home" else "secondary",
             use_container_width=True,
         ):
@@ -1014,7 +1169,7 @@ with nav_container:
     with col2:
 
         if st.button(
-            " About Us",
+            " ABOUT US",
             type="primary" if st.session_state.page == "about" else "secondary",
             use_container_width=True,
         ):
@@ -1026,7 +1181,7 @@ with nav_container:
     with col3:
 
         if st.button(
-            " Malaria in North-East India",
+            " MALARIA IN NORTH EASTERN INDIA",
             type="primary" if st.session_state.page == "data" else "secondary",
             use_container_width=True,
         ):
@@ -1038,7 +1193,7 @@ with nav_container:
     with col4:
 
         forecast = st.button(
-            "Forecasting ▼",
+            "FORECASTING ▼",
             type="primary"
             if st.session_state.page in ["forecasting", "methods", "forecast_analysis"]
             else "secondary",
@@ -1053,14 +1208,24 @@ with nav_container:
             st.session_state.page = "forecasting"
             st.rerun()
 
-   
-
-    # ================= CONTACT ================= #
+    # ================= TEAM ================= #
 
     with col5:
 
         if st.button(
-            " Contact Us",
+            " TEAM",
+            type="primary" if st.session_state.page == "team" else "secondary",
+            use_container_width=True,
+        ):
+            st.session_state.page = "team"
+            st.rerun()
+
+    # ================= CONTACT ================= #
+
+    with col6:
+
+        if st.button(
+            " CONTACT US",
             type="primary" if st.session_state.page == "contact" else "secondary",
             use_container_width=True,
         ):
@@ -1069,10 +1234,10 @@ with nav_container:
 
     # ================== ADMIN ================== #
 
-    with col6:
+    with col7:
 
         if st.button(
-            " Admin",
+            " ADMIN",
             type="primary" if st.session_state.page == "admin" else "secondary",
             use_container_width=True,
         ):
@@ -1107,7 +1272,7 @@ with nav_container:
         with col1:
 
             if st.button(
-                " Methods",
+                " METHODS",
                 key="methods_menu",
                 use_container_width=True,
             ):
@@ -1118,7 +1283,7 @@ with nav_container:
         with col2:
 
             if st.button(
-                " Forecast Analysis",
+                " FORECAST ANALYSIS",
                 key="analysis_menu",
                 use_container_width=True,
             ):
@@ -1148,7 +1313,7 @@ if st.session_state.page == "home":
 
     hero1 = img_to_base64(r"images/image 4.png")
     hero2 = img_to_base64(r"images/image 22.jpg")
-    hero3 = img_to_base64(r"images/image 25.jpg")
+    hero3 = img_to_base64(r"images/image 29.png")
 
     st.markdown(f"""
 <style>
@@ -1282,10 +1447,6 @@ if st.session_state.page == "home":
 <div class="hero-overlay"></div>
 <div class="hero-text">
 <h2>AI-Powered Malaria Forecasting</h2>
-<p>
-Predict outbreaks across North-East India using
-advanced deep learning and spatio-temporal analytics.
-</p>
 </div>
 </div>
 <div class="hero-slide">
@@ -1455,6 +1616,46 @@ elif st.session_state.page == "methods":
     st.write("""
     By utilizing adaptive statistical thresholds instead of fixed predefined limits, the framework provides a more flexible and region-specific approach to malaria outbreak assessment, improving the effectiveness of early warning and public health monitoring.
     """)
+
+elif st.session_state.page == "team":
+
+    page_title("Our Team")
+
+    team_card(
+        image_path="images/image 27.PNG",
+        name="Dr.M.Srinivasa Rao",
+        designation="Scientist - F ",
+        education= " PhD ,Zoology",
+        email="msrinivas.iict@csir.res.in",
+        linkedin="https://scholar.google.com/citations?hl=en&user=bQg7W7YAAAAJ&view_op=list_works&sortby=pubdate"
+    )
+
+    team_card(
+        image_path="images/image 28.jpg",
+        name="Jangili Shraddha",
+        designation="PhD Scholar",
+        education= " Mtech CS",
+        email="jshraddha888@gmail.com",
+        linkedin="linkedin.com/in/jangili-shraddha-545423201"
+    )
+
+    team_card(
+        image_path="images/image 28.jpg",
+        name="hello",
+        designation="Mtech",
+        education= " PhD ",
+        email="rah@iict.res.in",
+        linkedin="linkedin.com/in/jangili-shraddha-545423201"
+    )
+
+    team_card(
+        image_path="images/image 28.jpg",
+        name="hello",
+        designation="Mtech",
+        education= " PhD ",
+        email="rah@iict.res.in",
+        linkedin="linkedin.com/in/jangili-shraddha-545423201"
+    )
     
 elif st.session_state.page == "contact":
     page_title("Contact Us")
@@ -1613,7 +1814,6 @@ elif st.session_state.page == "admin":
     # =====================================================
 
     elif st.session_state.get("admin_page") == "edit":
-
         page_title(
             "Edit Malaria Records",
             "Modify malaria records for the selected state."
@@ -1676,64 +1876,129 @@ elif st.session_state.page == "admin":
         )
         st.markdown("<br>", unsafe_allow_html=True)
 
-        # ================= Add Record =============#
+        # ======================================================
+        # Add RECORD ENTRY
+        # ======================================================
 
-        st.markdown("<br>", unsafe_allow_html=True)
-        st.subheader("Add New Record")
-        col1, col2 = st.columns(2)
-        with col1:
-            st.markdown("##### DATE")
-            new_month = st.date_input(
-                label="",
-                key="new_month",
-                label_visibility="collapsed"
-            )
-        with col2:
-            st.markdown("#####  Cases")
-            new_cases = st.number_input(
-                label="",
-                min_value=0,
-                step=1,
-                key="new_cases",
-                label_visibility="collapsed"
-            )
-
-        if st.button(
-            "Add Record",
-            use_container_width=True
-        ):
+        st.markdown("---")
+        st.subheader("Add Record")
+        bulk_df = pd.DataFrame({
+            "Month": [pd.Timestamp.today().date()],
+            "Cases": [0]
+        })
+        bulk_data = st.data_editor(
+            bulk_df,
+            num_rows="dynamic",
+            use_container_width=True,
+            hide_index=True,
+            key="bulk_editor"
+        )
+        # ============= SAVE =================== #
+        if st.button(" Save All Records", use_container_width=True):
             conn = sqlite3.connect(DB_PATH)
             cursor = conn.cursor()
-            month = new_month.strftime("%Y-%m-%d")
-            cursor.execute(
-                """
-                SELECT COUNT(*)
-                FROM malaria_cases
-                WHERE state = ?
-                AND month = ?
-                """,
-                (selected_state, month)
-            )
-            exists = cursor.fetchone()[0]
-            if exists > 0:
-             st.warning("⚠ A record already exists for this month.")
-            else:
-                cursor.execute(
-                    """
-                    INSERT INTO malaria_cases
-                    (state, month, cases, log_cases)
-                    VALUES (?, ?, ?, ?)
-                    """,
-                    (
+            added = 0
+            skipped = 0
+            for _, row in bulk_data.iterrows():
+                month = pd.to_datetime(row["Month"]).strftime("%Y-%m-%d")
+                cases = int(row["Cases"])
+                if cases <= 0:
+                    continue
+                cursor.execute("""
+                    SELECT COUNT(*)
+                    FROM malaria_cases
+                    WHERE state=? AND month=?
+                """, (selected_state, month))
+                exists = cursor.fetchone()[0]
+                if exists:
+                    skipped += 1
+                else:
+                    cursor.execute("""
+                        INSERT INTO malaria_cases
+                        (state, month, cases, log_cases)
+                        VALUES (?,?,?,?)
+                    """, (
                         selected_state,
                         month,
-                        int(new_cases),
-                        float(np.log(new_cases))
+                        cases,
+                        np.log(cases)
+                    ))
+                    added += 1
+            conn.commit()
+            conn.close()
+            st.success(f"✅ {added} records added successfully.")
+            if skipped:
+                st.warning(f"⚠ {skipped} duplicate records skipped.")
+            st.rerun()
+
+        # =========== upload csv ============== #
+
+        st.markdown("---")
+        st.subheader(f" Upload CSV for {selected_state}")
+        uploaded_file = st.file_uploader(
+            "Choose CSV File",
+            type=["csv"],
+            key="csv_upload"
+        )
+        if uploaded_file is not None:
+            csv_df = pd.read_csv(uploaded_file)
+            st.success(f"CSV loaded successfully for {selected_state}")
+            st.dataframe(
+                csv_df,
+                use_container_width=True,
+                hide_index=True
+            )
+        if uploaded_file is not None:
+            csv_df = pd.read_csv(uploaded_file)
+            st.dataframe(
+                csv_df,
+                use_container_width=True,
+                hide_index=True
+            )
+            if st.button(
+                f" Import Records into {selected_state}",
+                use_container_width=True
+            ):
+                conn = sqlite3.connect(DB_PATH)
+                cursor = conn.cursor()
+                added = 0
+                skipped = 0
+                for _, row in csv_df.iterrows():
+                    month = pd.to_datetime(row["Month"]).strftime("%Y-%m-%d")
+                    cases = int(row["Cases"])
+                    if cases <= 0:
+                        continue
+                    cursor.execute(
+                        """
+                        SELECT COUNT(*)
+                        FROM malaria_cases
+                        WHERE state=? AND month=?
+                        """,
+                        (selected_state, month)
                     )
-                )
+                    exists = cursor.fetchone()[0]
+                    if exists:
+                        skipped += 1
+                    else:
+                        cursor.execute(
+                            """
+                            INSERT INTO malaria_cases
+                            (state, month, cases, log_cases)
+                            VALUES (?, ?, ?, ?)
+                            """,
+                            (
+                                selected_state,
+                                month,
+                                cases,
+                                float(np.log(cases))
+                            )
+                        )
+                        added += 1
                 conn.commit()
-                st.success("✅ Record added successfully.")
                 conn.close()
+                st.success(f"✅ {added} records imported into {selected_state}")
+                if skipped:
+                    st.warning(f"⚠ {skipped} duplicate records skipped.")
                 st.rerun()
 
     #=================== Delete Record =================#
@@ -1959,13 +2224,11 @@ elif st.session_state.page == "forecast":
         """,
         unsafe_allow_html=True,
     )
-
     st.dataframe(
         data,
         use_container_width=True,
         hide_index=True,
     )
-
     st.markdown("<div style='height:25px'></div>", unsafe_allow_html=True)
 
     # ======================================================
@@ -2017,7 +2280,7 @@ elif st.session_state.page == "forecast":
                 "Month": forecast_months,
                 "Forecasted LogCases": preds[-HORIZON:]
             })
-
+        
             # ---------------- Confidence Intervals (LOG SCALE) ----------------
             hist_std = data["LogCases"].std()
 
@@ -2041,6 +2304,7 @@ elif st.session_state.page == "forecast":
             forecast_df["Upper CI Cases"] = np.exp(
                 forecast_df["Upper CI"]
             )
+
             # ---------------- Metrics ----------------
             st.markdown("<br>", unsafe_allow_html=True)
 
@@ -2065,9 +2329,9 @@ elif st.session_state.page == "forecast":
             forecast_df["Risk Level"] = forecast_df[
                 "Forecasted Cases"
             ].apply(classify)
-            
 
-            # ---------------- Plot ----------------
+
+            # ---------------- Plot ---------------- #
 
             plt.style.use("seaborn-v0_8-whitegrid")
 
@@ -2222,12 +2486,9 @@ elif st.session_state.page == "forecast":
             fig.update_traces(connectgaps=True)
 
             # ================= RENDER =================
-
             st.plotly_chart(fig, use_container_width=True)
-            
             # ---------------- Forecast Table ----------------
             st.subheader(f"{HORIZON}-Month Forecast with Confidence Intervals & Risk")
-
             def highlight(val):
                 if val == "High Risk":
                     return "background-color: #f8d7da"
@@ -2244,27 +2505,21 @@ elif st.session_state.page == "forecast":
             # ======================================================
             # AI RISK ASSESSMENT
             # ======================================================
-
             overall_risk = forecast_df["Risk Level"].value_counts().idxmax()
             avg_cases = round(forecast_df["Forecasted Cases"].mean())
-
             if overall_risk == "Low Risk":
                 risk_color = "#2ECC71"
                 risk_icon = "🟢"
                 status = "Routine Monitoring"
-
             elif overall_risk == "Medium Risk":
                 risk_color = "#F39C12"
                 risk_icon = "🟠"
                 status = "Enhanced Surveillance"
-
             else:
                 risk_color = "#E74C3C"
                 risk_icon = "🔴"
                 status = "Immediate Preventive Action"
-
             st.markdown("## Overall Risk Assessment")
-
             st.markdown(f"""
             <div style="
             background:white;
@@ -2299,11 +2554,8 @@ elif st.session_state.page == "forecast":
             # ======================================================
             # RECOMMENDED PUBLIC HEALTH ACTIONS
             # ======================================================
-
             st.markdown("## Recommended Public Health Actions")
-
             if overall_risk == "High Risk":
-
                 precautions = [
                     "Intensify malaria surveillance across high-risk areas.",
                     "Conduct indoor residual spraying (IRS) and larval source management.",
@@ -2315,7 +2567,6 @@ elif st.session_state.page == "forecast":
                 ]
 
             elif overall_risk == "Medium Risk":
-
                 precautions = [
                     "Maintain routine malaria surveillance.",
                     "Promote the use of insecticide-treated bed nets.",
@@ -2324,9 +2575,7 @@ elif st.session_state.page == "forecast":
                     "Monitor weekly malaria trends for early warning.",
                     "Ensure availability of diagnostic and treatment facilities."
                 ]
-
             else:
-
                 precautions = [
                     "Continue routine surveillance activities.",
                     "Maintain environmental sanitation and vector control.",
@@ -2334,11 +2583,9 @@ elif st.session_state.page == "forecast":
                     "Promote continued use of mosquito nets.",
                     "Monitor seasonal changes that may increase malaria transmission."
                 ]
-            
             actions_html = "<br>".join(
                 [f"▸ {item}" for item in precautions]
             )
-
             st.markdown(f"""
             <div style="
             background:#ffffff;
@@ -2363,7 +2610,6 @@ elif st.session_state.page == "forecast":
             # ================= RISK LEVEL =================
             low_thr = np.percentile(data["Cases"], 33)
             high_thr = np.percentile(data["Cases"], 66)
-
             if cases_value <= low_thr:
                 risk_level = "Low"
                 risk_color = "#2ECC71"
@@ -2373,112 +2619,91 @@ elif st.session_state.page == "forecast":
             else:
                 risk_level = "High"
                 risk_color = "#E74C3C"
-            # st.markdown("### GeoAI Spatial Risk Panel")
+                
+        # ================= GEOAI SPATIAL RISK PANEL =================
 
-            # # ================= LOAD GEOJSON =================
-            # with open("india_states.geojson", "r", encoding="utf-8") as f:
-            #     india_geojson = json.load(f)
+            st.markdown("### GeoAI Spatial Risk Panel")
+            st.caption(
+                "The map highlights the predicted malaria risk for the selected state based on the AI forecast."
+            )
+            with st.spinner("Generating GeoAI risk map... Please wait"):
+            # ================= LOAD GEOJSON =================
+                with open("india_states.geojson", "r", encoding="utf-8") as f:
+                    india_geojson = json.load(f)
+                # ================= RISK VALUE =================
+                if risk_level == "Low":
+                    risk_value = 1
+                    risk_colour = "#2ECC71"
+                elif risk_level == "Moderate":
+                    risk_value = 2
+                    risk_colour = "#F39C12"
+                else:
+                    risk_value = 3
+                    risk_colour = "#E74C3C"
+            # ================= MAP DATA =================
+                map_df = pd.DataFrame({
+                    "State": [selected_state],
+                    "Average Forecasted Cases": [cases_value],
+                    "Risk Level": [risk_level],
+                    "RiskValue": [risk_value]
+                })
 
-            # # ================= DATA =================
-            # map_df = pd.DataFrame({
-            #     "State": [selected_state],
-            #     "Average Forecasted Cases": [cases_value]
-            # })
+                # ================= CHOROPLETH =================
+                fig_map = px.choropleth_mapbox(
+                    map_df,
+                    geojson=india_geojson,
+                    locations="State",
+                    featureidkey="properties.NAME_1",
+                    color="RiskValue",
+                    range_color=(1, 3),
+                    color_continuous_scale=[
+                        [0.0000, "#2ECC71"],
+                        [0.3333, "#2ECC71"],
+                        [0.3334, "#F39C12"],
+                        [0.6666, "#F39C12"],
+                        [0.6667, "#E74C3C"],
+                        [1.0000, "#E74C3C"],
+                    ],
 
-            # # ================= CHOROPLETH MAP =================
-            # fig_map = px.choropleth_mapbox(
-            #     map_df,
-            #     geojson=india_geojson,
-            #     locations="State",
-            #     featureidkey="properties.NAME_1",
-            #     color="Average Forecasted Cases",
+                    mapbox_style="carto-positron",
+                    zoom=6.2,
+                    center={"lat": 26.4, "lon": 92.5},
+                    opacity=0.95
+                )
 
-            #     color_continuous_scale=[
-            #         [0, "#2ECC71"],     # Low Risk
-            #         [0.5, "#F39C12"],   # Moderate Risk
-            #         [1, "#E74C3C"]      # High Risk
-            #     ],
+            # ================= CUSTOM HOVER =================
+                fig_map.update_traces(
+                    marker_line_color="white",
+                    marker_line_width=2,
+                    customdata=map_df[["State", "Average Forecasted Cases", "Risk Level"]].values,
+                    hovertemplate=
+                    "<b>%{customdata[0]}</b><br>" +
+                    "Average Forecasted Cases : <b>%{customdata[1]:,.0f}</b><br>" +
+                    "Risk Level : <b>%{customdata[2]}</b><extra></extra>"
+                )
+            # ================= LAYOUT =================
+                fig_map.update_layout(
+                    title=dict(
+                        text="GeoAI Malaria Risk Assessment",
+                        x=0.5,font=dict(size=22)),
+                    height=650,
+                    margin=dict(l=0,r=0,t=50,b=0),
+                    paper_bgcolor="white",
+                    plot_bgcolor="white",
+                    coloraxis_colorbar=dict(
+                        title="<b>Risk Level</b>",
+                        tickvals=[1, 2, 3],
+                        ticktext=["Low", " Moderate", " High"],
+                        thickness=18,len=0.55,y=0.5,outlinewidth=0
+                    )
+                )
+            # ================= DISPLAY =================
+                st.plotly_chart(
+                    fig_map,
+                    use_container_width=True,
+                    config={"displayModeBar": False,"scrollZoom": False}
+                )
 
-            #     mapbox_style="carto-positron",
-            #     zoom=5,
-            #     center={"lat": 22.5, "lon": 80},
-            #     opacity=0.85
-            # )
-
-            # # ================= HIGH RISK VISUAL MARKER =================
-            # if risk_level == "High":
-            #     fig_map.add_trace(
-            #         go.Scattermapbox(
-            #             lat=[26.5],
-            #             lon=[92.5],
-            #             mode="markers",
-            #             marker=dict(
-            #                 size=30,
-            #                 color="rgba(231,76,60,0.35)"
-            #             ),
-            #             hoverinfo="skip",
-            #             showlegend=False
-            #         )
-            #     )
-
-            # # ================= STATE LABEL (IMPROVED) =================
-            # # Extract centroid from GeoJSON for better placement
-            # state_lat = None
-            # state_lon = None
-
-            # for feature in india_geojson["features"]:
-            #     if feature["properties"]["NAME_1"] == selected_state:
-            #         coords = feature["geometry"]["coordinates"]
-
-            #         # crude centroid estimation (works for most state polygons)
-            #         if feature["geometry"]["type"] == "Polygon":
-            #             lon_vals = [p[0] for p in coords[0]]
-            #             lat_vals = [p[1] for p in coords[0]]
-            #             state_lat = sum(lat_vals) / len(lat_vals)
-            #             state_lon = sum(lon_vals) / len(lon_vals)
-
-            #         elif feature["geometry"]["type"] == "MultiPolygon":
-            #             lon_vals = []
-            #             lat_vals = []
-            #             for poly in coords:
-            #                 for p in poly[0]:
-            #                     lon_vals.append(p[0])
-            #                     lat_vals.append(p[1])
-            #             state_lat = sum(lat_vals) / len(lat_vals)
-            #             state_lon = sum(lon_vals) / len(lon_vals)
-
-            # # Add label if coordinates found
-            # if state_lat and state_lon:
-            #     fig_map.add_trace(
-            #         go.Scattermapbox(
-            #         lat=[state_lat],
-            #             lon=[state_lon],
-            #             mode="text",
-            #             text=[selected_state],
-            #             textfont=dict(
-            #                 size=16,
-            #                 color="#111111",
-            #                 family="Arial Black"
-            #             ),
-            #             showlegend=False
-            #         )
-            #     )
-
-            # # ================= LAYOUT =================
-            # fig_map.update_layout(
-            #     margin=dict(l=0, r=0, t=40, b=0),
-            #     height=600,
-            #     coloraxis_colorbar=dict(
-            #         title="Average Forecasted Cases",
-            #         thickness=18
-            #     ),
-            #     mapbox={
-            #         "layers": []   
-            #     }
-            # )
-
-            # # ================= DISPLAY =================
-            # st.plotly_chart(fig_map, use_container_width=True)
 # ======================================================
 # FOOTER
 # ======================================================
