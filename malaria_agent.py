@@ -1,5 +1,6 @@
-from google import genai, types
 import streamlit as st
+from google import genai
+from google.genai import types
 from malaria_agent import ask_malaria_ai
 
 
