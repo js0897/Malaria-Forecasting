@@ -1641,11 +1641,11 @@ elif st.session_state.page == "team":
     )
 
     team_card(
-        image_path="images/image 28.png",
+        image_path="images/image 34.jpeg",
         name="Sri Lekha",
         designation="PhD Scholar",
         education= " Mtech CS",
-        email="rah@iict.res.in",
+        email="wyuhitha91@gmail.com",
         linkedin="linkedin.com/in/jangili-shraddha-545423201"
     )
     
