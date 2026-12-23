@@ -1641,7 +1641,7 @@ elif st.session_state.page == "team":
     )
 
     team_card(
-        image_path="images/image 28.jpg",
+        image_path="images/image 28.png",
         name="Sri Lekha",
         designation="PhD Scholar",
         education= " Mtech CS",
