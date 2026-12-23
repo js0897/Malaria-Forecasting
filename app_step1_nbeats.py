@@ -1553,6 +1553,16 @@ elif st.session_state.page == "about":
     st.write("""
     CSIR-IICT will Strive towards knowledge intensive translational research in chemistry to meet the country's expectations with novel technologies.
     """)
+    st.markdown("<br>", unsafe_allow_html=True)
+
+    col1, col2, col3 = st.columns(3, gap="medium")
+
+    with col1:
+        st.image("images/image 37.PNG",use_container_width=True)
+    with col2:
+        st.image("images/image 38.PNG",use_container_width=True)
+    with col3:
+        st.image("images/image 40.jpg", use_container_width=True)
 
 elif st.session_state.page == "data":
     page_title("About the Data")
