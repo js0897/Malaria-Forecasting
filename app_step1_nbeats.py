@@ -1053,21 +1053,11 @@ with nav_container:
             st.session_state.page = "forecasting"
             st.rerun()
 
-    # ================= TEAM ================= #
-
-    with col5:
-
-        if st.button(
-            " Team",
-            type="primary" if st.session_state.page == "team" else "secondary",
-            use_container_width=True,
-        ):
-            st.session_state.page = "team"
-            st.rerun()
+   
 
     # ================= CONTACT ================= #
 
-    with col6:
+    with col5:
 
         if st.button(
             " Contact Us",
@@ -1079,7 +1069,7 @@ with nav_container:
 
     # ================== ADMIN ================== #
 
-    with col7:
+    with col6:
 
         if st.button(
             " Admin",
@@ -1465,46 +1455,6 @@ elif st.session_state.page == "methods":
     st.write("""
     By utilizing adaptive statistical thresholds instead of fixed predefined limits, the framework provides a more flexible and region-specific approach to malaria outbreak assessment, improving the effectiveness of early warning and public health monitoring.
     """)
-
-elif st.session_state.page == "team":
-
-    page_title("Our Team")
-
-    team_card(
-        image_path="images/image 27.PNG",
-        name="Dr.M.Srinivasa Rao",
-        designation="Scientist - F ",
-        education= " PhD ,Zoology",
-        email="msrinivas.iict@csir.res.in",
-        linkedin="https://scholar.google.com/citations?hl=en&user=bQg7W7YAAAAJ&view_op=list_works&sortby=pubdate"
-    )
-
-    team_card(
-        image_path="images/image 28.jpg",
-        name="Jangili Shraddha",
-        designation="PhD Scholar",
-        education= " Mtech CS",
-        email="jshraddha888@gmail.com",
-        linkedin="linkedin.com/in/jangili-shraddha-545423201"
-    )
-
-    team_card(
-        image_path="images/image 28.jpg",
-        name="hello",
-        designation="Mtech",
-        education= " PhD ",
-        email="rah@iict.res.in",
-        linkedin="linkedin.com/in/jangili-shraddha-545423201"
-    )
-
-    team_card(
-        image_path="images/image 28.jpg",
-        name="hello",
-        designation="Mtech",
-        education= " PhD ",
-        email="rah@iict.res.in",
-        linkedin="linkedin.com/in/jangili-shraddha-545423201"
-    )
     
 elif st.session_state.page == "contact":
     page_title("Contact Us")
