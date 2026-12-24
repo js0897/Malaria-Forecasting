@@ -1690,28 +1690,29 @@ elif st.session_state.page == "contact":
     st.markdown("<br>", unsafe_allow_html=True)
 
     # ---------------- Contact Image ---------------- #
-    col1, col2, col3 = st.columns([1, 2, 1])
+    col1, col2, col3 = st.columns([1, 1.2, 1])
     with col2:st.image("images/image 38.png",use_container_width=True)
 
     # ---------------- Contact Information ---------------- #
     st.markdown("""
-    <div style="text-align: center;">
+    <div style="
+        text-align: center;
+        font-size: 19px;
+        line-height: 2;
+        margin-top: 20px;
+    ">
 
-    **👤 Contact Name:** Dr. D. Srinivasa Reddy
-
-    **📍 Contact Address:**
-
-    CSIR – Indian Institute of Chemical Technology (CSIR-IICT)  
-    Tarnaka, Hyderabad – 500007  
-    Telangana, India
-
-    **☎ Contact Phone:** +91-40-27191234
-
-    **✉ Email:** director@iict.res.in
-
+        <p><b>👤 Contact Name:</b> Dr. D. Srinivasa Reddy</p>
+        
+        <p><b>📍 Contact Address:</b><br>
+        CSIR – Indian Institute of Chemical Technology (CSIR-IICT)<br>
+        Tarnaka, Hyderabad – 500007<br>
+        Telangana, India</p>
+        <p><b>☎ Contact Phone:</b> +91-40-27191234</p>
+        <p><b>✉ Email:</b> director@iict.res.in</p>
     </div>
     """, unsafe_allow_html=True)
-
+    
 elif st.session_state.page == "admin":
     page_title(
         "Administrator Login",
