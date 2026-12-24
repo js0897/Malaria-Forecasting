@@ -1578,9 +1578,9 @@ elif st.session_state.page == "data":
     with col1:
         st.image("images/image 43.png",use_container_width=True)
     with col2:
-        st.image("images/image 41.jpg",use_container_width=True)
+        st.image("images/image 44.jpg",use_container_width=True)
     with col3:
-        st.image("images/image 44.jpg", use_container_width=True)
+        st.image("images/image 45.jpg", use_container_width=True)
     
 
 elif st.session_state.page == "forecasting":
@@ -1604,9 +1604,9 @@ elif st.session_state.page == "methods":
     with col1:
         st.image("images/image 42.png",use_container_width=True)
     with col2:
-        st.image("images/image 30.png",use_container_width=True)
+        st.image("images/image 3.png",use_container_width=True)
     with col3:
-        st.image("images/image 33.jpg", use_container_width=True)
+        st.image("images/image 17.jpg", use_container_width=True)
 
 # ---------------- Risk Assessment ----------------
     st.markdown("""
