@@ -1679,12 +1679,8 @@ elif st.session_state.page == "team":
     )
     
 elif st.session_state.page == "contact":
-
     page_title("Contact Us")
-
     st.markdown("<br>", unsafe_allow_html=True)
-
-    # ---------------- Institute Details ---------------- #
     st.markdown("""
     ### CSIR – Indian Institute of Chemical Technology (CSIR-IICT)
 
@@ -1693,29 +1689,28 @@ elif st.session_state.page == "contact":
 
     st.markdown("<br>", unsafe_allow_html=True)
 
+    # ---------------- Contact Image ---------------- #
+    col1, col2, col3 = st.columns([1, 2, 1])
+    with col2:st.image("images/image 38.png",use_container_width=True)
+
     # ---------------- Contact Information ---------------- #
-    col1, col2 = st.columns([1, 2], gap="large")
+    st.markdown("""
+    <div style="text-align: center;">
 
-    with col1:
-        st.image(
-            "images/image 38.png",
-            use_container_width=True
-        )
+    **👤 Contact Name:** Dr. D. Srinivasa Reddy
 
-    with col2:
-        st.markdown("""
-        **👤 Contact Name:** Dr. D. Srinivasa Reddy
+    **📍 Contact Address:**
 
-        **📍 Contact Address:**
+    CSIR – Indian Institute of Chemical Technology (CSIR-IICT)  
+    Tarnaka, Hyderabad – 500007  
+    Telangana, India
 
-        CSIR – Indian Institute of Chemical Technology (CSIR-IICT)  
-        Tarnaka, Hyderabad – 500007  
-        Telangana, India
+    **☎ Contact Phone:** +91-40-27191234
 
-        **☎ Contact Phone:** +91-40-27191234
+    **✉ Email:** director@iict.res.in
 
-        **✉ Email:** director@iict.res.in
-        """)
+    </div>
+    """, unsafe_allow_html=True)
 
 elif st.session_state.page == "admin":
     page_title(
