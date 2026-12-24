@@ -1558,9 +1558,9 @@ elif st.session_state.page == "about":
     col1, col2, col3 = st.columns(3, gap="medium")
 
     with col1:
-        st.image("images/image 37.PNG",use_container_width=True)
+        st.image("images/image 37.png",use_container_width=True)
     with col2:
-        st.image("images/image 38.PNG",use_container_width=True)
+        st.image("images/image 39.png",use_container_width=True)
     with col3:
         st.image("images/image 40.jpg", use_container_width=True)
 
