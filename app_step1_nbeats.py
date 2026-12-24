@@ -1576,11 +1576,11 @@ elif st.session_state.page == "data":
     col1, col2, col3 = st.columns(3, gap="medium")
 
     with col1:
-        st.image("images/image 41.jpg",use_container_width=True)
+        st.image("images/image 43.png",use_container_width=True)
     with col2:
-        st.image("images/image 30.png",use_container_width=True)
+        st.image("images/image 41.jpg",use_container_width=True)
     with col3:
-        st.image("images/image 33.jpg", use_container_width=True)
+        st.image("images/image 44.jpg", use_container_width=True)
     
 
 elif st.session_state.page == "forecasting":
@@ -1598,6 +1598,15 @@ elif st.session_state.page == "methods":
 
     The forecasting framework utilizes N-BEATS models to predict malaria trends over short-term and long-term horizons, enabling proactive public health monitoring and data-driven decision-making.
     """)
+    st.markdown("<br>", unsafe_allow_html=True)
+    col1, col2, col3 = st.columns(3, gap="medium")
+
+    with col1:
+        st.image("images/image 42.png",use_container_width=True)
+    with col2:
+        st.image("images/image 30.png",use_container_width=True)
+    with col3:
+        st.image("images/image 33.jpg", use_container_width=True)
 
 # ---------------- Risk Assessment ----------------
     st.markdown("""
@@ -2617,16 +2626,7 @@ elif st.session_state.page == "forecast":
             """, unsafe_allow_html=True)
 
             st.markdown("</div>", unsafe_allow_html=True)
-            st.markdown("<br>", unsafe_allow_html=True)
-
-            col1, col2, col3 = st.columns(3, gap="medium")
-
-            with col1:
-                st.image("images/image 31.png",use_container_width=True)
-            with col2:
-                st.image("images/image 30.png",use_container_width=True)
-            with col3:
-                st.image("images/image 33.jpg",use_container_width=True)
+            
             # ================= NORTH EAST SPATIAL MAP =================
             st.markdown("---")
 
